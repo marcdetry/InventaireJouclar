@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide d'installation — Inventaire Adrienne Jouclard</title>
+<style>
+:root{color-scheme:light;--blue:#22306b;--red:#c8391f;--line:#dcdfeb;--paper:#f4f5fa}
+body{margin:0;font:17px/1.6 "Work Sans",system-ui,sans-serif;color:#151a33;background:#fff}
+header{background:var(--blue);color:#fff;padding:36px max(5vw,16px)}
+header h1{font:400 clamp(28px,4vw,40px)/1.1 Georgia,serif;margin:0}header p{margin:8px 0 0;color:#c9cff0}
+main{max-width:820px;margin:0 auto;padding:24px max(5vw,16px) 60px}
+h2{font:400 26px/1.2 Georgia,serif;border-top:2px solid var(--blue);padding-top:18px;margin-top:40px}
+h2 span{color:var(--red)}
+code,kbd{background:var(--paper);padding:2px 6px;border-radius:4px;font-size:15px;overflow-wrap:anywhere}
+pre{background:var(--paper);padding:14px;border-radius:6px;overflow-x:auto;font-size:14px}
+.note{background:var(--paper);border-left:4px solid var(--blue);padding:12px 16px;border-radius:6px;margin:16px 0}
+.warn{border-left-color:var(--red)}
+li{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<header><h1>Guide d'installation</h1><p>Inventaire des œuvres d'Adrienne Jouclard · version autonome avec comptes utilisateurs</p></header>
+<main>
+
+<p>L'application se compose de trois éléments, tous gratuits pour un usage comme le vôtre :</p>
+<table>
+<tr><th>Service</th><th>Rôle</th></tr>
+<tr><td><b>Supabase</b></td><td>La base de données : comptes, mots de passe, fiches et photos.</td></tr>
+<tr><td><b>Brevo</b></td><td>L'envoi des e-mails (confirmation d'inscription, mot de passe oublié).</td></tr>
+<tr><td><b>Netlify</b></td><td>L'hébergement du site, avec une adresse internet que vous donnez aux utilisateurs.</td></tr>
+</table>
+<p>Comptez environ une heure. Contenu du dossier livré :</p>
+<ul>
+<li><code>app/</code> : le site à mettre en ligne (<code>index.html</code>, <code>config.js</code>, <code>supabase.js</code>)</li>
+<li><code>supabase/schema.sql</code> : le script qui crée la base et ses règles de sécurité</li>
+<li><code>supabase/notifications.sql</code> : les e-mails d'alerte aux administrateurs, nouvelles demandes et nouvelles fiches (étape 9)</li>
+</ul>
+
+<h2><span>1.</span> Créer la base de données (Supabase)</h2>
+<ol>
+<li>Allez sur <b>supabase.com</b>, cliquez sur <b>Start your project</b> et créez un compte.</li>
+<li>Cliquez sur <b>New project</b>. Donnez-lui un nom (par ex. <i>inventaire-jouclard</i>), choisissez un mot de passe de base de données (notez-le en lieu sûr) et une région en Europe (<i>Frankfurt</i> ou <i>Paris</i>). Validez et attendez une à deux minutes.</li>
+<li>Dans le menu de gauche, ouvrez <b>SQL Editor</b>, puis <b>New query</b>.</li>
+<li>Ouvrez le fichier <code>supabase/schema.sql</code> avec le Bloc-notes (ou TextEdit), copiez tout son contenu, collez-le dans Supabase puis cliquez sur <b>Run</b>. Le message <i>Success. No rows returned</i> doit apparaître.</li>
+</ol>
+<div class="note">Ce script crée les tables, les règles d'accès (une personne non validée ne voit rien, une personne en « consultation » ne peut rien modifier) et l'espace de stockage privé des photos. Il peut être relancé sans risque.</div>
+
+<h2><span>2.</span> Relier le site à la base</h2>
+<ol>
+<li>Dans Supabase, ouvrez <b>Project Settings</b> (roue dentée), puis <b>Data API</b> : copiez la <b>Project URL</b> (du type <code>https://abcdefgh.supabase.co</code>). Elle doit s'arrêter à <code>.supabase.co</code> : si elle se termine par <code>/rest/v1/</code>, retirez cette partie.</li>
+<li>Ouvrez ensuite <b>API Keys</b> et copiez la clé <b>publishable</b> (elle commence par <code>sb_publishable_</code>). Si seule une clé <i>anon public</i> est proposée, prenez celle-là.</li>
+<li>Ouvrez <code>app/config.js</code> avec le Bloc-notes et remplacez les deux valeurs entre guillemets, puis enregistrez :
+<pre>window.CONFIG = {
+  SUPABASE_URL: "https://abcdefgh.supabase.co",
+  SUPABASE_KEY: "sb_publishable_xxxxxxxxxxxx"
+};</pre></li>
+</ol>
+<div class="note warn">N'utilisez <b>jamais</b> la clé <i>secret</i> ou <i>service_role</i> : elle donne tous les droits sur la base. La clé publishable peut être visible publiquement : la sécurité repose sur les règles créées à l'étape 1.</div>
+
+<h2><span>3.</span> Mettre le site en ligne (Netlify)</h2>
+<ol>
+<li>Créez un compte gratuit sur <b>netlify.com</b> (un site déposé sans compte est supprimé au bout d'une heure).</li>
+<li>Allez sur <b>app.netlify.com/drop</b> et glissez-y le dossier <code>app</code> tout entier.</li>
+<li>Netlify affiche l'adresse du site, du type <code>https://nom-au-hasard.netlify.app</code>. Dans <b>Site configuration › Change site name</b>, vous pouvez la renommer, par ex. <code>inventaire-jouclard.netlify.app</code>.</li>
+</ol>
+<p>Pour une mise à jour ultérieure : dans Netlify, ouvrez le site, onglet <b>Deploys</b>, et glissez à nouveau le dossier <code>app</code>.</p>
+
+<h2><span>4.</span> Déclarer l'adresse du site dans Supabase</h2>
+<p>Indispensable pour que les liens reçus par e-mail ramènent vers votre site.</p>
+<ol>
+<li>Dans Supabase : <b>Authentication › URL Configuration</b>.</li>
+<li><b>Site URL</b> : collez l'adresse Netlify (par ex. <code>https://inventaire-jouclard.netlify.app</code>).</li>
+<li><b>Redirect URLs</b> : cliquez sur <b>Add URL</b> et ajoutez la même adresse suivie de <code>/**</code>. Enregistrez.</li>
+</ol>
+
+<h2><span>5.</span> Activer l'envoi des e-mails (Brevo)</h2>
+<div class="note warn">Sans cette étape, Supabase n'envoie ses e-mails qu'aux membres de votre équipe Supabase, et seulement quelques-uns par heure. Les autres utilisateurs ne recevraient ni l'e-mail de confirmation, ni celui du mot de passe oublié.</div>
+<ol>
+<li>Créez un compte gratuit sur <b>brevo.com</b>.</li>
+<li>Dans Brevo, déclarez l'adresse d'expédition (<b>Senders, domains &amp; dedicated IPs › Senders</b>), par ex. votre adresse e-mail, et confirmez-la avec le lien reçu.</li>
+<li>Ouvrez <b>SMTP &amp; API</b>, onglet <b>SMTP</b> : notez le serveur (<code>smtp-relay.brevo.com</code>), le port (<code>587</code>) et l'identifiant, puis cliquez sur <b>Generate a new SMTP key</b> et copiez la clé.</li>
+<li>Dans Supabase : <b>Authentication › Emails › SMTP Settings</b>, activez <b>Enable custom SMTP</b> et remplissez : adresse d'expédition (celle déclarée dans Brevo), nom d'expéditeur (<i>Inventaire Jouclard</i>), hôte, port, identifiant et mot de passe (la clé SMTP Brevo). Enregistrez.</li>
+<li>Facultatif : dans <b>Authentication › Emails › Templates</b>, vous pouvez traduire en français les e-mails « Confirm signup » et « Reset password ».</li>
+</ol>
+<div class="note"><b>Solution de dépannage</b> : si vous voulez tester avant de configurer Brevo, désactivez <b>Authentication › Sign In / Providers › Email › Confirm email</b>. Les inscriptions fonctionnent alors sans e-mail (votre validation reste obligatoire), mais « Mot de passe oublié » ne marchera pas tant que Brevo n'est pas configuré.</div>
+
+<h2><span>6.</span> Créer votre compte administratrice</h2>
+<ol>
+<li>Ouvrez l'adresse de votre site, cliquez sur <b>Créer un compte</b> et inscrivez-vous. Confirmez votre adresse via l'e-mail reçu.</li>
+<li>Dans Supabase, <b>SQL Editor › New query</b>, collez la ligne suivante en remplaçant l'adresse par la vôtre, puis <b>Run</b> :
+<pre>update public.profils set role = 'admin', statut = 'actif', valide_le = now()
+where email = 'votre.adresse@exemple.be';</pre></li>
+<li>Reconnectez-vous sur le site : vous voyez l'inventaire et le bouton <b>Utilisateurs</b>.</li>
+</ol>
+
+<h2><span>7.</span> Au quotidien</h2>
+<ul>
+<li><b>Nouvel utilisateur</b> : il ouvre l'adresse du site, clique sur <b>Créer un compte</b> (adresse mail, mot de passe, nom, organisme, motif), puis confirme son adresse. Sa demande apparaît dans <b>Utilisateurs</b>, avec un compteur rouge sur le bouton.</li>
+<li><b>Décision</b> : <i>Accepter · saisie</i> (ajouter et modifier des fiches), <i>Accepter · consultation</i> (lecture seule) ou <i>Refuser</i>.</li>
+<li><b>Ensuite</b> : changer les droits, suspendre, réactiver ou retirer l'accès. Vous pouvez aussi nommer une autre personne administratrice.</li>
+<li><b>Supprimer définitivement un compte</b> : Supabase › <b>Authentication › Users</b>, menu « … » de la personne › <i>Delete user</i>.</li>
+</ul>
+
+<h2><span>8.</span> Points d'attention</h2>
+<ul>
+<li><b>Mise en veille</b> : sur l'offre gratuite, Supabase met le projet en pause après une semaine sans activité. Il prévient par e-mail une semaine avant ; il suffit alors de se connecter au site ou d'ouvrir le tableau de bord. Un projet en pause se réactive depuis le tableau de bord (<b>Restore project</b>). L'offre payante (environ 25 $/mois) supprime cette mise en veille.</li>
+<li><b>Capacité gratuite</b> : 500 Mo de base de données (des milliers de fiches) et 1 Go de photos, soit environ 1 500 à 2 500 photos. Les photos sont réduites à 2 400 pixels avant l'envoi.</li>
+<li><b>Sauvegardes</b> : l'offre gratuite ne comprend pas de sauvegarde automatique. Utilisez régulièrement le bouton <b>Exporter (CSV)</b> de l'application. Les photos peuvent être téléchargées depuis Supabase › <b>Storage › photos</b>.</li>
+<li><b>Identité des demandeurs</b> : l'adresse mail est vérifiée par l'e-mail de confirmation, mais vérifiez le nom et le motif avant d'accepter une demande.</li>
+</ul>
+<h2><span>9.</span> Être prévenue par e-mail des nouvelles demandes</h2>
+<p>Chaque administrateur actif reçoit un e-mail dès qu'une nouvelle personne a confirmé son adresse. L'e-mail contient son nom, son organisme et son motif, avec un bouton « Examiner la demande ». L'envoi passe par l'API de Brevo, qui utilise une clé différente de la clé SMTP de l'étape 5.</p>
+<ol>
+<li><b>Créer une clé API Brevo</b> : dans Brevo, <b>SMTP &amp; API › API Keys</b>, cliquez sur <b>Generate a new API key</b>, nommez-la <i>inventaire</i> et copiez-la. Elle commence par <code>xkeysib-</code>.</li>
+<li><b>Installer le script</b> : dans Supabase, <b>SQL Editor › New query</b>, collez tout le contenu de <code>supabase/notifications.sql</code> et cliquez sur <b>Run</b>.</li>
+<li><b>Renseigner les réglages</b> : dans une nouvelle requête, collez les trois lignes suivantes en remplaçant les valeurs, puis <b>Run</b>. L'adresse d'expéditeur doit être celle confirmée dans Brevo à l'étape 5.
+<pre>select prive.definir_cle_brevo('xkeysib-VOTRE-CLE');
+insert into prive.reglages values ('expediteur', 'votre.adresse@exemple.be') on conflict (cle) do update set valeur = excluded.valeur;
+insert into prive.reglages values ('site', 'https://adriennejouclar.netlify.app') on conflict (cle) do update set valeur = excluded.valeur;</pre>
+La clé est rangée dans le coffre-fort chiffré de Supabase (Vault), pas dans le site.</li>
+<li><b>Tester</b> : lancez la ligne suivante. Vous devez recevoir un e-mail d'exemple bâti sur votre propre profil.
+<pre>select prive.notifier_nouvelle_demande((select id from public.profils where role = 'admin' limit 1));</pre></li>
+</ol>
+<div class="note"><b>Rien reçu ?</b> Lancez <code>select status_code, content from net._http_response order by created desc limit 3;</code>
+<ul><li><code>201</code> : Brevo a accepté l'e-mail. Regardez dans les indésirables.</li>
+<li><code>401</code> avec <i>Key not found</i> : la clé API est inexacte. Recommencez l'étape 3 avec la bonne clé.</li>
+<li><code>401</code> avec une mention d'adresse IP : Brevo bloque les envois venant d'adresses inconnues. Dans Brevo, ouvrez <b>Security › Authorised IPs</b> et désactivez le blocage.</li>
+<li><code>400</code> avec <i>sender</i> : l'adresse d'expéditeur n'est pas confirmée dans Brevo.</li>
+<li>Aucune ligne : le message affiché par la commande de test indique ce qui manque (clé, expéditeur ou administrateur actif).</li></ul></div>
+<h3 style="font:400 21px Georgia,serif;margin-top:28px">Alerte « nouvelle fiche »</h3>
+<p>Le même script prévient aussi les administrateurs à chaque <b>nouvelle fiche</b> enregistrée : titre, auteur, sujet, date, technique, dimensions, propriétaire, nombre de photos, et un bouton « Ouvrir la fiche ». Les modifications de fiches existantes ne déclenchent pas d'e-mail, et la personne qui crée la fiche n'est pas prévenue de sa propre saisie.</p>
+<p>Pour couper ces alertes (remplacez <code>'non'</code> par <code>'oui'</code> pour les rétablir) :</p>
+<pre>insert into prive.reglages values ('alerte_fiches', 'non') on conflict (cle) do update set valeur = excluded.valeur;</pre>
+<p>Pour ajouter un destinataire, nommez simplement la personne administratrice dans l'onglet <b>Utilisateurs</b>. Tous les administrateurs actifs reçoivent les alertes.</p>
+</main>
+</body>
+</html>
