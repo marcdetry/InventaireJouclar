@@ -535,6 +535,9 @@ $('#bCsv').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob(
 let hashErr='';
 (()=>{const h=new URLSearchParams(location.hash.slice(1));if(h.get('error_description')){hashErr=h.get('error_code')==='otp_expired'?'Ce lien a expiré ou a déjà été utilisé. Connectez-vous, ou demandez un nouveau lien.':h.get('error_description').replace(/\+/g,' ');history.replaceState(null,'',here())}})();
 const C=window.CONFIG||{};
+/* Bandeau rappelant qu'on travaille sur la base de test locale (jamais affiché sur le site en ligne) */
+if(C.LOCAL){const b=document.createElement('div');b.textContent='VERSION DE TEST — base locale sur cet ordinateur, données fictives';
+ b.style.cssText='background:#b8860b;color:#fff;text-align:center;font:600 13px Inter,sans-serif;letter-spacing:.06em;padding:6px 12px';document.body.prepend(b);document.title='[TEST] '+document.title}
 if(!window.supabase||!C.SUPABASE_URL||/VOTRE|xxxx/i.test(C.SUPABASE_URL+C.SUPABASE_KEY)){gate(`<h2>Configuration à terminer</h2><p>Renseignez l'adresse de votre projet Supabase et sa clé publique dans le fichier <b>config.js</b>, puis rechargez la page. Le guide d'installation explique où les trouver.</p>`)}
 else{
  let url=String(C.SUPABASE_URL).trim();const dash=url.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i);
