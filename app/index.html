@@ -254,12 +254,16 @@ $('#vue').querySelectorAll('input').forEach(i=>i.checked=i.value===vue);
 $('#vue').addEventListener('change',e=>{vue=e.target.value;lsSet('aj-vue',vue);renderList()});
 function techLine(w){const t=(w.technique||[]).map(x=>x==='autre'?(w.techniqueAutre||'autre'):x).join(', ');const s=(w.support||[]).map(x=>x==='autre'?(w.supportAutre||'autre'):x).join(', ');return [t,s].filter(Boolean).join(' sur ')}
 function sujetLine(w){return (w.sujets||[]).map(x=>x==='Autre'?(w.sujetAutre||'Autre'):x).join(', ')}
+/* Propriétaire tel qu'affiché dans la liste : « Anonyme » si la case est cochée (le nom n'apparaît pas) */
+function propLine(w){return w.anonyme===true?'Anonyme':(w.propNom||w.propRaison||'')}
+/* Champs du propriétaire jamais montrés dans la liste, la recherche ni l'export quand la fiche est anonyme */
+const PROP_CACHES=['propNom','propRaison','propAdresse','propTel','propEmail'];
 function dims(w){return w.dimSansH||w.dimSansL?`${w.dimSansH||'?'} × ${w.dimSansL||'?'} cm`:''}
 const COLS=[['photo','Photo'],['titre','Titre'],['sujet','Sujet'],['date','Date'],['tech','Technique / support'],['dims','Dimensions (sans cadre)'],['prop','Propriétaire'],['statut','Statut']];
 function val(w,k){switch(k){
  case 'titre':return w.titre||'';case 'sujet':return sujetLine(w);case 'date':return w.dateExec==='oui'?(w.date||''):'';
  case 'tech':return techLine(w);case 'dims':{const n=parseFloat(String(w.dimSansH||'').replace(',','.'));return Number.isNaN(n)?'':n}
- case 'prop':return w.propNom||w.propRaison||'';case 'statut':return w.statut||'À mettre à jour';default:return ''}}
+ case 'prop':return propLine(w);case 'statut':return w.statut||'À mettre à jour';default:return ''}}
 function renderTable(list){
  if(tri.k)list=[...list].sort((a,b)=>{const x=val(a,tri.k),y=val(b,tri.k);if(x===''||y==='')return (x==='')-(y==='');/* cases vides toujours en bas */
   return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'fr',{numeric:true,sensitivity:'base'}))*tri.d});
@@ -267,14 +271,14 @@ function renderTable(list){
  $('#grid').innerHTML=`<table class="stack liste"><thead><tr>${head}</tr></thead><tbody>${list.map(w=>{const p=(w.photos||[])[0];const st=w.statut==='À jour';
   return `<tr data-id="${esc(w.id)}"><td><div class="mini">${p?`<img src="${esc(imgSrc(p))}" alt="" loading="lazy">`:'—'}</div></td>
   <td><a href="#f-${esc(w.id)}">${esc(w.titre||'Sans titre')}</a></td><td>${esc(sujetLine(w))}</td><td>${esc(val(w,'date'))}</td><td>${esc(techLine(w))}</td>
-  <td>${esc(dims(w))}</td><td>${esc(w.propNom||w.propRaison||'')}</td><td><span class="tag ${st?'done':'todo'}">${st?'✓ À jour':'À mettre à jour'}</span></td></tr>`}).join('')}</tbody></table>`}
+  <td>${esc(dims(w))}</td><td>${esc(propLine(w))}</td><td><span class="tag ${st?'done':'todo'}">${st?'✓ À jour':'À mettre à jour'}</span></td></tr>`}).join('')}</tbody></table>`}
 function renderList(){
  $('#grid').className=vue==='tableau'?'':'grid';
  const all=Object.values(works);const q=$('#q').value.trim().toLowerCase(),fs=$('#fSujet').value,ft=$('#fStatut').value;
  const todo=all.filter(w=>w.statut!=='À jour').length;
  $('#stats').innerHTML=`<div><b>${all.length}</b><span>œuvres</span></div><div><b>${todo}</b><span>à mettre à jour</span></div><div><b>${new Set(all.map(w=>w.propNom||w.propRaison).filter(Boolean)).size}</b><span>propriétaires</span></div>`;
  const list=all.filter(w=>(!fs||(w.sujets||[]).includes(fs))&&(!ft||(w.statut||'À mettre à jour')===ft)&&
-  (!q||[w.titre,w.propNom,w.propRaison,w.date,w.sujetAutre,w.biblioTxt].join(' ').toLowerCase().includes(q)))
+  (!q||[w.titre,...(w.anonyme===true?[]:[w.propNom,w.propRaison]),w.date,w.sujetAutre,w.biblioTxt].join(' ').toLowerCase().includes(q)))
   .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
  if(!loaded&&!all.length){$('#grid').innerHTML='<p class="empty" style="grid-column:1/-1">Chargement des fiches…</p>';return}
  if(!all.length){$('#grid').innerHTML=`<div class="empty" style="grid-column:1/-1"><svg viewBox="0 0 280 200" aria-hidden="true"><rect x="40" y="18" width="200" height="150" style="fill:var(--ink)"/><rect x="52" y="30" width="176" height="126" style="fill:var(--bg)"/><circle cx="180" cy="70" r="12" style="fill:var(--mute)"/><path d="M52 156 L108 96 L143 128 L170 108 L228 156Z" style="fill:var(--line)"/><rect x="70" y="178" width="140" height="2" style="fill:var(--line)"/></svg><h3 style="font-size:28px;color:var(--ink)">Aucune œuvre enregistrée</h3><p>Créez la première fiche d'identification avec le bouton « Nouvelle fiche ».</p></div>`;return}
@@ -283,7 +287,7 @@ function renderList(){
  $('#grid').innerHTML=list.map(w=>{const p=(w.photos||[])[0];const st=w.statut==='À jour';
   return `<button class="card" data-id="${esc(w.id)}"><div class="thumb">${p?`<img src="${esc(imgSrc(p))}" alt="" loading="lazy">`:'Pas de photo'}</div>
   <div class="meta"><h3>${esc(w.titre||'Sans titre')}</h3><small>${esc([w.dateExec==='oui'?w.date:'',techLine(w),dims(w)].filter(Boolean).join(' · ')||'—')}</small>
-  <small>${esc(w.propNom||w.propRaison||'Propriétaire non renseigné')}</small><span class="tag ${st?'done':'todo'}">${st?'✓ À jour':'À mettre à jour'}</span></div></button>`}).join('');
+  <small>${esc(propLine(w)||'Propriétaire non renseigné')}</small><span class="tag ${st?'done':'todo'}">${st?'✓ À jour':'À mettre à jour'}</span></div></button>`}).join('');
 }
 $('#grid').addEventListener('click',e=>{
  const s=e.target.closest('[data-sort]');
@@ -547,7 +551,7 @@ $('#vUsers').addEventListener('click',async e=>{const d=e.target.dataset;
 /* ---------- Export CSV ---------- */
 function csv(){const cols=[];S.forEach(s=>s.f.forEach(f=>{if(f.type==='bool'){cols.push([f.k,f.l,'bool'])}else if(f.type==='hw'){cols.push([f.k+'H',f.l+' – hauteur (cm)'],[f.k+'L',f.l+' – largeur (cm)'])}else{cols.push([f.k,f.l]);if(f.autre)cols.push([f.autre,f.l+' – autre']);if(f.sub)cols.push([f.sub.k,f.l+' – '+f.sub.l])}}));
  const cell=v=>{if(Array.isArray(v))v=v.map(x=>typeof x==='object'?[x.lieu,x.date].filter(Boolean).join(' '):x).join(', ');return '"'+String(v??'').replace(/"/g,'""')+'"'};
- return '﻿'+[cols.map(c=>cell(c[1])).join(';'),...Object.values(works).map(w=>cols.map(c=>cell(c[2]==='bool'?(w[c[0]]===true?'TRUE':'FALSE'):w[c[0]])).join(';'))].join('\r\n')}
+ return '﻿'+[cols.map(c=>cell(c[1])).join(';'),...Object.values(works).map(w=>cols.map(c=>cell(c[2]==='bool'?(w[c[0]]===true?'TRUE':'FALSE'):(w.anonyme===true&&PROP_CACHES.includes(c[0])?'':w[c[0]]))).join(';'))].join('\r\n')}
 $('#bCsv').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='inventaire-jouclard-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)});
 
