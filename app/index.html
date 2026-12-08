@@ -171,6 +171,7 @@ th{font-size:13px;color:var(--mute);font-weight:500}td .acts{display:flex;flex-w
   <label>Nom et prénom *<input name="nom" required></label>
   <label>Organisme / musée / qualité<input name="organisation"></label>
   <label>Téléphone<input name="tel" type="tel"></label>
+  <label>Adresse postale<textarea name="adresse" rows="3"></textarea></label>
   <label>Droits<select name="role"><option value="lecture">Consultation seule</option><option value="saisie">Saisie et modification</option><option value="admin">Administratrice / administrateur</option></select></label>
   <p class="ro" id="fUnote" style="margin:0;font-size:13px"></p>
   <div class="acts"><button type="button" id="fUno">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
@@ -431,6 +432,7 @@ function signupScreen(m){gate(`<h2>Créer un compte</h2><p>Votre demande sera ex
  <label>Nom et prénom *<input name="nom" required autocomplete="name"></label>
  <label>Organisme / musée / qualité<input name="organisation"></label>
  <label>Téléphone<input name="tel" type="tel" autocomplete="tel"></label>
+ <label>Adresse postale<textarea name="adresse" rows="3" autocomplete="street-address"></textarea></label>
  <label>Motif de la demande<textarea name="motif"></textarea></label>
  <button class="primary" style="justify-self:start">Envoyer ma demande</button></form>
  <p style="margin-top:22px"><button data-go="login">← J'ai déjà un compte</button></p>`)}
@@ -447,7 +449,7 @@ $('#vGate').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
  btn.disabled=true;
  if(k==='login'){const {error}=await sb.auth.signInWithPassword({email:d.email,password:d.pw});if(error)loginScreen(tr(error))}
  if(k==='signup'){if(!d.nom.trim()){btn.disabled=false;return}
-  const {data,error}=await sb.auth.signUp({email:d.email,password:d.pw,options:{emailRedirectTo:here(),data:{nom:d.nom.trim(),organisation:d.organisation,tel:d.tel,motif:d.motif}}});
+  const {data,error}=await sb.auth.signUp({email:d.email,password:d.pw,options:{emailRedirectTo:here(),data:{nom:d.nom.trim(),organisation:d.organisation,tel:d.tel,adresse:(d.adresse||'').trim(),motif:d.motif}}});
   if(error)signupScreen(tr(error));
   else if(!data.session)loginScreen(`Compte créé. Un e-mail de confirmation a été envoyé à ${d.email} : cliquez sur le lien qu'il contient. Votre demande sera ensuite examinée par l'administratrice.`,true)}
  if(k==='forgot'){const {error}=await sb.auth.resetPasswordForEmail(d.email,{redirectTo:here()});
@@ -482,31 +484,32 @@ async function loadProfils(badgeOnly){
  const {data,error}=await sb.from('profils').select('*').order('cree_le');if(error){toast(error.message);return}
  profils=data;const n=data.filter(p=>p.statut==='en_attente').length;$('#nDem').textContent=n;$('#nDem').classList.toggle('hide',!n);
  if(!badgeOnly||location.hash==='#utilisateurs')renderUsers()}
+const adr=p=>p.adresse?`<br><small class="ro">${esc(p.adresse).replace(/\n/g,'<br>')}</small>`:'';
 function renderUsers(){
  const dem=profils.filter(p=>p.statut==='en_attente'),mem=profils.filter(p=>p.statut==='actif'||p.statut==='suspendu'),ref=profils.filter(p=>p.statut==='refuse');
  const acc=p=>`<button class="primary" data-acc="${p.id}" data-r="saisie">Accepter · saisie</button><button data-acc="${p.id}" data-r="lecture">Accepter · consultation</button>`;
  $('#vUsers').innerHTML=`<div class="bar"><button data-home="1">← Liste</button><div class="t">Utilisateurs</div><button data-reload="1">Actualiser</button></div>
  <h2 style="font-size:30px;margin:22px 0 4px">Demandes en attente (${dem.length})</h2>
  ${dem.length?`<table class="stack"><thead><tr><th>Nom</th><th>Identifiant</th><th>Organisme</th><th>Motif</th><th>Reçue le</th><th>Décision</th></tr></thead><tbody>${dem.map(p=>`<tr>
-  <td>${esc(p.nom)}${p.tel?`<br><small class="ro">${esc(p.tel)}</small>`:''}</td><td>${esc(p.email)}</td><td>${esc(p.organisation)}</td><td>${esc(p.motif)}</td><td>${esc(fr(p.cree_le))}</td>
+  <td>${esc(p.nom)}${p.tel?`<br><small class="ro">${esc(p.tel)}</small>`:''}${adr(p)}</td><td>${esc(p.email)}</td><td>${esc(p.organisation)}</td><td>${esc(p.motif)}</td><td>${esc(fr(p.cree_le))}</td>
   <td><div class="acts">${acc(p)}<button data-st="${p.id}" data-v="refuse">Refuser</button></div></td></tr>`).join('')}</tbody></table>`:'<p class="ro">Aucune demande en attente.</p>'}
  <h2 style="font-size:30px;margin:22px 0 4px">Utilisateurs autorisés (${mem.length})</h2>
  <table class="stack"><thead><tr><th>Nom</th><th>Identifiant</th><th>Droits</th><th>Statut</th><th>Depuis</th><th></th></tr></thead><tbody>${mem.map(p=>{const self=p.id===session.user.id;return `<tr>
-  <td>${esc(p.nom)}${p.organisation?`<br><small class="ro">${esc(p.organisation)}</small>`:''}${p.tel?`<br><small class="ro">${esc(p.tel)}</small>`:''}</td><td>${esc(p.email)}</td>
+  <td>${esc(p.nom)}${p.organisation?`<br><small class="ro">${esc(p.organisation)}</small>`:''}${p.tel?`<br><small class="ro">${esc(p.tel)}</small>`:''}${adr(p)}</td><td>${esc(p.email)}</td>
   <td>${p.role==='admin'?`<span class="tag">${esc(ROLES.admin)}</span>`:esc(ROLES[p.role]||'—')}</td>
   <td>${p.statut==='actif'?'Actif':'<span style="color:var(--red)">Suspendu</span>'}</td><td>${esc(fr(p.valide_le||p.cree_le))}</td>
   <td><div class="acts"><button data-edit="${p.id}">Modifier</button>${self?'<span class="ro" style="align-self:center">vous</span>':`<button data-st="${p.id}" data-v="${p.statut==='actif'?'suspendu':'actif'}">${p.statut==='actif'?'Suspendre':'Réactiver'}</button><button data-st="${p.id}" data-v="refuse">Retirer l'accès</button>`}</div></td></tr>`}).join('')}</tbody></table>
  ${ref.length?`<details><summary style="cursor:pointer;min-height:44px">Demandes refusées et accès retirés (${ref.length})</summary><table class="stack"><thead><tr><th>Nom</th><th>Identifiant</th><th>Inscrit le</th><th></th></tr></thead><tbody>${ref.map(p=>`<tr><td>${esc(p.nom)}</td><td>${esc(p.email)}</td><td>${esc(fr(p.cree_le))}</td><td><div class="acts">${acc(p)}</div></td></tr>`).join('')}</tbody></table></details>`:''}
- <p class="note">Les nouvelles personnes créent leur compte depuis l'écran de connexion (« Créer un compte »). Le bouton « Modifier » permet de corriger le nom, l'organisme, le téléphone et de changer les droits (par exemple pour nommer un autre administrateur). Un compte « Saisie et modification » peut créer des fiches, mais ne peut modifier ou supprimer que celles qu'il a lui-même créées ; un administrateur peut tout modifier et gérer les utilisateurs. Pour supprimer définitivement un compte, utilisez Supabase › Authentication › Users.</p>`}
+ <p class="note">Les nouvelles personnes créent leur compte depuis l'écran de connexion (« Créer un compte »). Le bouton « Modifier » permet de corriger le nom, l'organisme, le téléphone, l'adresse postale et de changer les droits (par exemple pour nommer un autre administrateur). Un compte « Saisie et modification » peut créer des fiches, mais ne peut modifier ou supprimer que celles qu'il a lui-même créées ; un administrateur peut tout modifier et gérer les utilisateurs. Pour supprimer définitivement un compte, utilisez Supabase › Authentication › Users.</p>`}
 async function setProfil(id,patch,ok){const {error}=await sb.from('profils').update(patch).eq('id',id);if(error){toast('Opération impossible : '+error.message);return false}toast(ok);loadProfils();return true}
-/* Fenêtre « Modifier le profil » : nom, organisme, téléphone et droits.
+/* Fenêtre « Modifier le profil » : nom, organisme, téléphone, adresse postale et droits.
    On ne peut pas changer ses propres droits (protection aussi assurée par la base). */
 function openEdit(p){const dl=$('#dlgU'),fm=$('#fU'),f=fm.elements,self=p.id===session.user.id;
  $('#fUt').textContent='Modifier le profil';$('#fUmail').textContent=p.email||'';
- f.nom.value=p.nom||'';f.organisation.value=p.organisation||'';f.tel.value=p.tel||'';f.role.value=p.role||'lecture';f.role.disabled=self;
+ f.nom.value=p.nom||'';f.organisation.value=p.organisation||'';f.tel.value=p.tel||'';f.adresse.value=p.adresse||'';f.role.value=p.role||'lecture';f.role.disabled=self;
  $('#fUnote').textContent=self?'Vous ne pouvez pas modifier vos propres droits.':'Un administrateur peut modifier toutes les fiches et gérer les utilisateurs.';
  fm.onsubmit=async e=>{e.preventDefault();
-  const patch={nom:f.nom.value.trim(),organisation:f.organisation.value.trim(),tel:f.tel.value.trim()};
+  const patch={nom:f.nom.value.trim(),organisation:f.organisation.value.trim(),tel:f.tel.value.trim(),adresse:f.adresse.value.trim()};
   if(!patch.nom){f.nom.focus();return}
   if(!self)patch.role=f.role.value;
   dl.close();

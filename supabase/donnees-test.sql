@@ -29,7 +29,7 @@ begin
     values ('00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authenticated', u.email,
             extensions.crypt('motdepasse', extensions.gen_salt('bf')), now(),
             '{"provider":"email","providers":["email"]}',
-            jsonb_build_object('nom', u.nom, 'organisation', 'Compte de test', 'motif', 'Tests'),
+            jsonb_build_object('nom', u.nom, 'organisation', 'Compte de test', 'adresse', E'12 rue des Essais\n75000 Paris', 'motif', 'Tests'),
             now(), now(), '', '', '', '', '', '')
     on conflict (id) do nothing;
 
