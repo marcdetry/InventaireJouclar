@@ -190,11 +190,13 @@ th{font-size:13px;color:var(--mute);font-weight:500}td .acts{display:flex;flex-w
 {
 const ETAT=['très bon','bon','moyen','dégradé'];
 const SUJETS=['Scène rurale','Scène champêtre','Travaux des champs','Scène en hiver','Fête et divertissements','Sport','Équitation','Portrait','Période orientaliste','Cirque','Nature morte','Autre'];
+const nonAnonyme=d=>d.anonyme!==true;
 const S=[
  {id:'prop',t:'Identification du propriétaire',f:[
-  {k:'propNom',l:'Particulier : nom et prénom'},{k:'propRaison',l:'Raison sociale / Musée / Société'},
-  {k:'propAdresse',l:'Adresse postale',type:'area'},{k:'propTel',l:'N° de mobile et/ou de fixe',type:'tel'},{k:'propEmail',l:'Adresse mail',type:'email'},
-  {k:'anonyme',l:'Anonyme',type:'bool'}]},
+  /* Case « Anonyme » en tête : cochée, elle masque les autres champs du propriétaire (ils restent enregistrés) */
+  {k:'anonyme',l:'Anonyme',type:'bool'},
+  {k:'propNom',l:'Particulier : nom et prénom',show:nonAnonyme},{k:'propRaison',l:'Raison sociale / Musée / Société',show:nonAnonyme},
+  {k:'propAdresse',l:'Adresse postale',type:'area',show:nonAnonyme},{k:'propTel',l:'N° de mobile et/ou de fixe',type:'tel',show:nonAnonyme},{k:'propEmail',l:'Adresse mail',type:'email',show:nonAnonyme}]},
  {id:'oeuvre',t:"Identification de l'œuvre",f:[
   {k:'titre',l:"Titre de l'œuvre"},
   {k:'sujets',l:'Sujet',type:'multi',o:SUJETS,autre:'sujetAutre'},
