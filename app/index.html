@@ -421,7 +421,9 @@ async function route(){
  if(h==='utilisateurs'&&role==='admin'){cur=null;show('vUsers');loadProfils();return}
  if((h==='nouvelle'&&canWrite)||h.startsWith('f-')){
   const id=h.slice(2);
-  if(h==='nouvelle'){const n=myName();cur={id:uid(),_owner:session.user.id,creeLe:today(),creePar:n,modifiePar:n,statut:'À mettre à jour',anonyme:!!(me&&me.anonyme)/* même valeur que le profil de la personne qui crée la fiche */,sujets:[],technique:[],support:[],sigEmpl:[],expos:[],photos:[]}}
+  if(h==='nouvelle'){const n=myName();cur={id:uid(),_owner:session.user.id,creeLe:today(),creePar:n,modifiePar:n,statut:'À mettre à jour',anonyme:!!(me&&me.anonyme)/* même valeur que le profil de la personne qui crée la fiche */,sujets:[],technique:[],support:[],sigEmpl:[],expos:[],photos:[]};
+   /* Profil non anonyme : propriétaire pré-rempli avec les coordonnées de la personne qui crée la fiche (modifiables) */
+   if(me&&!me.anonyme)Object.assign(cur,{propNom:me.nom||'',propRaison:me.organisation||'',propAdresse:me.adresse||'',propTel:me.tel||'',propEmail:me.email||''})}
   else if(works[id])cur=JSON.parse(JSON.stringify(works[id]));
   else{if(!loaded){pendingRoute=true;return}location.hash='';return}
   selPhoto=0;curId=cur.id;pendingDel=[];setDirty(false);show('vFiche');renderForm();scrollTo(0,0)}
