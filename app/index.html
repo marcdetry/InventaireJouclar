@@ -193,7 +193,8 @@ const SUJETS=['Scène rurale','Scène champêtre','Travaux des champs','Scène e
 const S=[
  {id:'prop',t:'Identification du propriétaire',f:[
   {k:'propNom',l:'Particulier : nom et prénom'},{k:'propRaison',l:'Raison sociale / Musée / Société'},
-  {k:'propAdresse',l:'Adresse postale',type:'area'},{k:'propTel',l:'N° de mobile et/ou de fixe',type:'tel'},{k:'propEmail',l:'Adresse mail',type:'email'}]},
+  {k:'propAdresse',l:'Adresse postale',type:'area'},{k:'propTel',l:'N° de mobile et/ou de fixe',type:'tel'},{k:'propEmail',l:'Adresse mail',type:'email'},
+  {k:'anonyme',l:'Anonyme',type:'bool'}]},
  {id:'oeuvre',t:"Identification de l'œuvre",f:[
   {k:'titre',l:"Titre de l'œuvre"},
   {k:'sujets',l:'Sujet',type:'multi',o:SUJETS,autre:'sujetAutre'},
@@ -299,6 +300,7 @@ function fieldHtml(f){
   (f.autre?`<input data-k="${f.autre}" data-autre="${f.k}" placeholder="Préciser « autre »" value="${esc(cur[f.autre])}" style="margin-top:8px" class="${(v||[]).some(x=>/^autre$/i.test(x))?'':'hide'}">`:'');
  if(f.type==='hw')return `<div class="hw"><span>Hauteur</span><input data-k="${f.k}H" inputmode="decimal" value="${esc(cur[f.k+'H'])}" aria-label="${esc(f.l)} hauteur en cm"><span>× Largeur</span><input data-k="${f.k}L" inputmode="decimal" value="${esc(cur[f.k+'L'])}" aria-label="${esc(f.l)} largeur en cm"><span>cm</span></div>`;
  if(f.type==='expos')return `<div id="expos">${(v||[]).map((x,i)=>`<div class="expo"><input data-ex="${i}" data-f="lieu" placeholder="Lieu" value="${esc(x.lieu)}"><input data-ex="${i}" data-f="date" placeholder="Date" value="${esc(x.date)}"><button type="button" data-rmex="${i}" aria-label="Retirer">×</button></div>`).join('')}</div><button type="button" id="addEx">+ Ajouter une exposition</button>`;
+ if(f.type==='bool')return `<label class="check"><input type="checkbox" data-bool="${f.k}" aria-label="${esc(f.l)}" ${v===true?'checked':''}></label>`;
  if(f.type==='area')return `<textarea data-k="${f.k}" aria-label="${esc(f.l)}">${esc(v)}</textarea>`;
  if(f.type==='ro')return `<span class="ro">${v?esc(new Date(v).toLocaleString('fr-BE')):'—'}</span>`;
  return `<input data-k="${f.k}" type="${f.type||'text'}" value="${esc(v)}" aria-label="${esc(f.l)}">`;
@@ -319,7 +321,8 @@ function renderForm(){
 function visibility(){S.forEach(s=>s.f.forEach(f=>{if(f.show)document.querySelector(`[data-row="${f.k}"]`).classList.toggle('hide',!f.show(cur))}))}
 function setDirty(v){dirty=v;$('#dirty').classList.toggle('hide',!v)}
 $('#form').addEventListener('input',e=>{if(!editable)return;const t=e.target;
- if(t.dataset.ex!=null){cur.expos[+t.dataset.ex][t.dataset.f]=t.value}
+ if(t.dataset.bool){cur[t.dataset.bool]=t.checked}
+ else if(t.dataset.ex!=null){cur.expos[+t.dataset.ex][t.dataset.f]=t.value}
  else if(t.dataset.k){cur[t.dataset.k]=t.value;if(t.dataset.k==='titre')$('#fTitle').textContent=t.value||'Nouvelle fiche'}
  else if(t.type==='radio'){cur[t.name]=t.value;const sub=document.querySelector(`[data-sub="${t.name}"]`);if(sub)sub.classList.toggle('hide',t.value!=='oui')}
  else if(t.type==='checkbox'){cur[t.name]=[...document.querySelectorAll(`input[name="${t.name}"]:checked`)].map(x=>x.value);
@@ -412,7 +415,7 @@ async function route(){
  if(h==='utilisateurs'&&role==='admin'){cur=null;show('vUsers');loadProfils();return}
  if((h==='nouvelle'&&canWrite)||h.startsWith('f-')){
   const id=h.slice(2);
-  if(h==='nouvelle'){const n=myName();cur={id:uid(),_owner:session.user.id,creeLe:today(),creePar:n,modifiePar:n,statut:'À mettre à jour',sujets:[],technique:[],support:[],sigEmpl:[],expos:[],photos:[]}}
+  if(h==='nouvelle'){const n=myName();cur={id:uid(),_owner:session.user.id,creeLe:today(),creePar:n,modifiePar:n,statut:'À mettre à jour',anonyme:false,sujets:[],technique:[],support:[],sigEmpl:[],expos:[],photos:[]}}
   else if(works[id])cur=JSON.parse(JSON.stringify(works[id]));
   else{if(!loaded){pendingRoute=true;return}location.hash='';return}
   selPhoto=0;curId=cur.id;pendingDel=[];setDirty(false);show('vFiche');renderForm();scrollTo(0,0)}
@@ -540,9 +543,9 @@ $('#vUsers').addEventListener('click',async e=>{const d=e.target.dataset;
 
 
 /* ---------- Export CSV ---------- */
-function csv(){const cols=[];S.forEach(s=>s.f.forEach(f=>{if(f.type==='hw'){cols.push([f.k+'H',f.l+' – hauteur (cm)'],[f.k+'L',f.l+' – largeur (cm)'])}else{cols.push([f.k,f.l]);if(f.autre)cols.push([f.autre,f.l+' – autre']);if(f.sub)cols.push([f.sub.k,f.l+' – '+f.sub.l])}}));
+function csv(){const cols=[];S.forEach(s=>s.f.forEach(f=>{if(f.type==='bool'){cols.push([f.k,f.l,'bool'])}else if(f.type==='hw'){cols.push([f.k+'H',f.l+' – hauteur (cm)'],[f.k+'L',f.l+' – largeur (cm)'])}else{cols.push([f.k,f.l]);if(f.autre)cols.push([f.autre,f.l+' – autre']);if(f.sub)cols.push([f.sub.k,f.l+' – '+f.sub.l])}}));
  const cell=v=>{if(Array.isArray(v))v=v.map(x=>typeof x==='object'?[x.lieu,x.date].filter(Boolean).join(' '):x).join(', ');return '"'+String(v??'').replace(/"/g,'""')+'"'};
- return '﻿'+[cols.map(c=>cell(c[1])).join(';'),...Object.values(works).map(w=>cols.map(c=>cell(w[c[0]])).join(';'))].join('\r\n')}
+ return '﻿'+[cols.map(c=>cell(c[1])).join(';'),...Object.values(works).map(w=>cols.map(c=>cell(c[2]==='bool'?(w[c[0]]===true?'TRUE':'FALSE'):w[c[0]])).join(';'))].join('\r\n')}
 $('#bCsv').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='inventaire-jouclard-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)});
 
