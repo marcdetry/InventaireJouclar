@@ -91,6 +91,7 @@ begin
     || '<tr><td style="color:#5b6180">Organisme</td><td>' || prive.html(p.organisation) || '</td></tr>'
     || '<tr><td style="color:#5b6180">Adresse postale</td><td>' || replace(prive.html(p.adresse), E'\n', '<br>') || '</td></tr>'
     || '<tr><td style="color:#5b6180">N° de mobile et/ou de fixe</td><td>' || prive.html(p.tel) || '</td></tr>'
+    || '<tr><td style="color:#5b6180">Anonyme</td><td>' || case when p.anonyme then 'oui' else 'non' end || '</td></tr>'
     || '<tr><td style="color:#5b6180">Motif</td><td>' || replace(prive.html(p.motif), E'\n', '<br>') || '</td></tr>'
     || '</table>'
     || case when lien is not null

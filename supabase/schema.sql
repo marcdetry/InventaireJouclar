@@ -13,6 +13,7 @@ create table if not exists public.profils (
   adresse      text not null default '',
   tel          text not null default '',
   motif        text not null default '',
+  anonyme      boolean not null default false,
   role         text check (role in ('admin','saisie','lecture')),
   statut       text not null default 'en_attente'
                check (statut in ('en_attente','actif','suspendu','refuse')),
@@ -22,6 +23,8 @@ create table if not exists public.profils (
 
 -- Adresse postale (ajoutée aux bases déjà installées)
 alter table public.profils add column if not exists adresse text not null default '';
+-- Case « Anonyme » (vrai / faux, ajoutée aux bases déjà installées)
+alter table public.profils add column if not exists anonyme boolean not null default false;
 
 -- 2. Fiches des œuvres (toutes les rubriques sont rangées dans "data") --
 create table if not exists public.oeuvres (
@@ -75,13 +78,14 @@ grant execute on function public.mon_role(), public.est_autorise(), public.peut_
 create or replace function public.nouveau_profil() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profils (id, email, nom, organisation, adresse, tel, motif)
+  insert into public.profils (id, email, nom, organisation, adresse, tel, motif, anonyme)
   values (new.id, new.email,
           left(coalesce(new.raw_user_meta_data->>'nom', ''), 200),
           left(coalesce(new.raw_user_meta_data->>'organisation', ''), 200),
           left(coalesce(new.raw_user_meta_data->>'adresse', ''), 500),
           left(coalesce(new.raw_user_meta_data->>'tel', ''), 100),
-          left(coalesce(new.raw_user_meta_data->>'motif', ''), 2000))
+          left(coalesce(new.raw_user_meta_data->>'motif', ''), 2000),
+          coalesce(new.raw_user_meta_data->>'anonyme', '') = 'true')
   on conflict (id) do nothing;
   return new;
 end $$;

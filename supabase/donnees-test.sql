@@ -41,6 +41,7 @@ begin
 
     -- Le profil est créé automatiquement (statut « en attente ») : on lui donne ses droits.
     update public.profils set role = u.role, statut = u.statut,
+           anonyme = (u.email = 'lecture@test.local'),
            valide_le = case when u.statut = 'actif' then now() end
      where id = u.id;
   end loop;
