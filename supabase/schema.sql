@@ -10,8 +10,8 @@ create table if not exists public.profils (
   email        text not null,
   nom          text not null default '',
   organisation text not null default '',
-  tel          text not null default '',
   adresse      text not null default '',
+  tel          text not null default '',
   motif        text not null default '',
   role         text check (role in ('admin','saisie','lecture')),
   statut       text not null default 'en_attente'
@@ -75,12 +75,12 @@ grant execute on function public.mon_role(), public.est_autorise(), public.peut_
 create or replace function public.nouveau_profil() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  insert into public.profils (id, email, nom, organisation, tel, adresse, motif)
+  insert into public.profils (id, email, nom, organisation, adresse, tel, motif)
   values (new.id, new.email,
           left(coalesce(new.raw_user_meta_data->>'nom', ''), 200),
           left(coalesce(new.raw_user_meta_data->>'organisation', ''), 200),
-          left(coalesce(new.raw_user_meta_data->>'tel', ''), 50),
           left(coalesce(new.raw_user_meta_data->>'adresse', ''), 500),
+          left(coalesce(new.raw_user_meta_data->>'tel', ''), 100),
           left(coalesce(new.raw_user_meta_data->>'motif', ''), 2000))
   on conflict (id) do nothing;
   return new;
