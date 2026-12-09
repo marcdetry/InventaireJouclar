@@ -2,7 +2,7 @@
 
 Application web d'inventaire (fiches d'identification des œuvres, photos, comptes utilisateurs).
 
-- Site en ligne : https://adriennejouclar.netlify.app
+- Site en ligne : https://adriennejouclard.netlify.app
 - Hébergement : Netlify (site statique)
 - Base de données, comptes et photos : Supabase
 - E-mails : Brevo (SMTP pour l'authentification, API pour les alertes aux administrateurs)

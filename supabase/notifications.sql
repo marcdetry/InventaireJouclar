@@ -201,7 +201,7 @@ create trigger zz_notifier_nouvelle_fiche after insert on public.oeuvres
 --
 --  select prive.definir_cle_brevo('xkeysib-VOTRE-CLE-API-BREVO');
 --  insert into prive.reglages values ('expediteur', 'adresse.confirmee@dans-brevo.be') on conflict (cle) do update set valeur = excluded.valeur;
---  insert into prive.reglages values ('site', 'https://adriennejouclar.netlify.app') on conflict (cle) do update set valeur = excluded.valeur;
+--  insert into prive.reglages values ('site', 'https://adriennejouclard.netlify.app') on conflict (cle) do update set valeur = excluded.valeur;
 --
 --  TEST — envoie aux administrateurs un exemple basé sur votre propre profil :
 --

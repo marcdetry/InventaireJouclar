@@ -1,6 +1,6 @@
 # Consignes pour Claude
 
-Ce dépôt est la **version de test** de l'inventaire Adrienne Jouclard. Il passe avant le site en ligne (https://adriennejouclar.netlify.app).
+Ce dépôt est la **version de test** de l'inventaire Adrienne Jouclard. Il passe avant le site en ligne (https://adriennejouclard.netlify.app).
 
 - À chaque modification de l'application ou des scripts, mettre à jour les fichiers de ce dépôt et les pousser sur la branche `main`, avec un message de commit en français qui explique le changement.
 - Garder aussi à jour les documents du projet Claude « Adrienne Jouclar » (app/index.html, app/config.js, supabase/schema.sql, supabase/notifications.sql, guide). Correspondance : `docs/GUIDE-INSTALLATION.html` ici = `claude/GUIDE-INSTALLATION.html` dans le projet.

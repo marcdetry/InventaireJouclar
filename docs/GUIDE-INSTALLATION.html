@@ -118,7 +118,7 @@ where email = 'votre.adresse@exemple.be';</pre></li>
 <li><b>Renseigner les réglages</b> : dans une nouvelle requête, collez les trois lignes suivantes en remplaçant les valeurs, puis <b>Run</b>. L'adresse d'expéditeur doit être celle confirmée dans Brevo à l'étape 5.
 <pre>select prive.definir_cle_brevo('xkeysib-VOTRE-CLE');
 insert into prive.reglages values ('expediteur', 'votre.adresse@exemple.be') on conflict (cle) do update set valeur = excluded.valeur;
-insert into prive.reglages values ('site', 'https://adriennejouclar.netlify.app') on conflict (cle) do update set valeur = excluded.valeur;</pre>
+insert into prive.reglages values ('site', 'https://adriennejouclard.netlify.app') on conflict (cle) do update set valeur = excluded.valeur;</pre>
 La clé est rangée dans le coffre-fort chiffré de Supabase (Vault), pas dans le site.</li>
 <li><b>Tester</b> : lancez la ligne suivante. Vous devez recevoir un e-mail d'exemple bâti sur votre propre profil.
 <pre>select prive.notifier_nouvelle_demande((select id from public.profils where role = 'admin' limit 1));</pre></li>
