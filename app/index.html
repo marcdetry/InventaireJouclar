@@ -191,6 +191,9 @@ th{font-size:13px;color:var(--mute);font-weight:500}td .acts{display:flex;flex-w
 const ETAT=['très bon','bon','moyen','dégradé'];
 const SUJETS=['Scène rurale','Scène champêtre','Travaux des champs','Scène en hiver','Fête et divertissements','Sport','Équitation','Portrait','Période orientaliste','Cirque','Nature morte','Autre'];
 const nonAnonyme=d=>d.anonyme!==true;
+/* « Fiche créée par » et « Fiche modifiée par » : cachés aux non-administrateurs quand la fiche est anonyme */
+const auteurVisible=d=>role==='admin'||d.anonyme!==true;
+const AUTEUR_CACHES=['creePar','modifiePar'];
 const S=[
  {id:'prop',t:'Identification du propriétaire',f:[
   /* Case « Anonyme » en tête : cochée, elle masque les autres champs du propriétaire (ils restent enregistrés) */
@@ -223,8 +226,8 @@ const S=[
   {k:'expos',l:'Expositions',type:'expos'}]},
  {id:'rem',t:'Remarques',f:[{k:'remarques',l:'Remarques',type:'yn',sub:{k:'remarquesTxt',l:'Lesquelles',type:'area'}}]},
  {id:'maj',t:'Mise à jour de la fiche',f:[
-  {k:'creeLe',l:'Fiche créée le',type:'date'},{k:'creePar',l:'Fiche créée par'},
-  {k:'modifieLe',l:'Fiche modifiée le',type:'ro'},{k:'modifiePar',l:'Fiche modifiée par (nom)'},
+  {k:'creeLe',l:'Fiche créée le',type:'date'},{k:'creePar',l:'Fiche créée par',show:auteurVisible},
+  {k:'modifieLe',l:'Fiche modifiée le',type:'ro'},{k:'modifiePar',l:'Fiche modifiée par (nom)',show:auteurVisible},
   {k:'statut',l:'Statut de la fiche',type:'radio',o:['À mettre à jour','À jour']}]}
 ];
 const $=s=>document.querySelector(s);
@@ -553,7 +556,7 @@ $('#vUsers').addEventListener('click',async e=>{const d=e.target.dataset;
 /* ---------- Export CSV ---------- */
 function csv(){const cols=[];S.forEach(s=>s.f.forEach(f=>{if(f.type==='bool'){cols.push([f.k,f.l,'bool'])}else if(f.type==='hw'){cols.push([f.k+'H',f.l+' – hauteur (cm)'],[f.k+'L',f.l+' – largeur (cm)'])}else{cols.push([f.k,f.l]);if(f.autre)cols.push([f.autre,f.l+' – autre']);if(f.sub)cols.push([f.sub.k,f.l+' – '+f.sub.l])}}));
  const cell=v=>{if(Array.isArray(v))v=v.map(x=>typeof x==='object'?[x.lieu,x.date].filter(Boolean).join(' '):x).join(', ');return '"'+String(v??'').replace(/"/g,'""')+'"'};
- return '﻿'+[cols.map(c=>cell(c[1])).join(';'),...Object.values(works).map(w=>cols.map(c=>cell(c[2]==='bool'?(w[c[0]]===true?'TRUE':'FALSE'):(w.anonyme===true&&PROP_CACHES.includes(c[0])?'':w[c[0]]))).join(';'))].join('\r\n')}
+ return '﻿'+[cols.map(c=>cell(c[1])).join(';'),...Object.values(works).map(w=>cols.map(c=>cell(c[2]==='bool'?(w[c[0]]===true?'TRUE':'FALSE'):((w.anonyme===true&&PROP_CACHES.includes(c[0]))||(!auteurVisible(w)&&AUTEUR_CACHES.includes(c[0]))?'':w[c[0]]))).join(';'))].join('\r\n')}
 $('#bCsv').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([csv()],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='inventaire-jouclard-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)});
 
